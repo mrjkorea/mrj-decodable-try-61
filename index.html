@@ -1423,7 +1423,25 @@ function renderPage(){
   $('play').textContent = mode==='song' ? '▶ Song' : '▶ Listen';
   syncArrows();
   if(mode==='listen' || mode==='song') playPage(false);
+  fitSentence();
 }
+
+// Never let a long sentence spill over the translation: shrink it until it fits,
+// then let it scroll if it still cannot.
+function fitSentence(){
+  const el=$('sentence');
+  if(!el) return;
+  el.style.fontSize='';
+  el.style.overflowY='';
+  let size=parseFloat(getComputedStyle(el).fontSize)||0;
+  let guard=0;
+  while(size>15 && el.scrollHeight>el.clientHeight+1 && guard++<60){
+    size-=1;
+    el.style.fontSize=size+'px';
+  }
+  if(el.scrollHeight>el.clientHeight+1) el.style.overflowY='auto';
+}
+window.addEventListener('resize',()=>{ clearTimeout(window.__fitT); window.__fitT=setTimeout(fitSentence,120); });
 function playPage(manual){
   const p=page();
   const path = mode==='song' ? p.song_audio : p.audio;
