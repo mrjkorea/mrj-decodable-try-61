@@ -1717,11 +1717,9 @@ function nextDict(){
         <div class="g-lbl">Dictation ${dictIdx+1} / ${dictQueue.length} · ${hard?'Hard · letters':'Easy · words'}</div>
         <div style="position:relative">
           <div class="tpl" id="built">${hard?renderDictTpl(item.text,[]):renderEasyTpl(item.text,[])}</div>
-          <input id="dictType" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"
-            enterkeyhint="done" aria-label="Type your answer"
-            style="position:absolute;inset:0;width:100%;height:100%;opacity:.01;border:0;background:transparent;color:transparent;font-size:16px;text-align:center">
+          ${hard?'<input id="dictType" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Type your answer" style="position:absolute;inset:0;width:100%;height:100%;opacity:.01;border:0;background:transparent;color:transparent;font-size:16px;text-align:center">':''}
         </div>
-        <div class="g-lbl" id="dictTypeHint" style="text-align:center">Type on your keyboard, or tap the tiles</div>
+        ${hard?'<div class="g-lbl" style="text-align:center">Type on your keyboard, or tap the letters</div>':''}
         ${tilesHtml}
         <div class="repeat spd">
           <button id="spd100" type="button">100%</button>
@@ -1774,7 +1772,7 @@ function nextDict(){
     });
   }
   hearN(1);
-  wireDictTyping(item, hard, wordTokens);
+  if(hard) wireDictTyping(item, hard, wordTokens);
 }
 
 function wireDictTyping(item, hard, wordTokens){
