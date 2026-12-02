@@ -1797,23 +1797,27 @@ function wireDictTyping(item, hard, wordTokens){
         box.blur(); markDict(ok);
         return true;
       }
-    } else if(dictBuilt.length>=wordTokens.length){
+    } else if(matchedAll && dictBuilt.length>=wordTokens.length){
       const ok=dictBuilt.map(w=>w.toLowerCase()).join(' ')===wordTokens.map(w=>w.toLowerCase()).join(' ');
       box.blur(); markDict(ok);
       return true;
     }
     return false;
   };
+  let matchedAll=hard;
   const apply=()=>{
     const raw=String(box.value||'');
     if(hard){
       dictBuilt=raw.toLowerCase().replace(/[^a-z]/g,'').split('').slice(0, need.length);
+      matchedAll=true;
     } else {
       const typed=raw.trim().toLowerCase().split(/\s+/).filter(Boolean).slice(0, wordTokens.length);
       const taken=new Set();
+      matchedAll=true;
       dictBuilt=typed.map(w=>{
         const t=tiles().find(b=>!taken.has(b) && tileWord(b).toLowerCase()===w);
         if(t){ taken.add(t); return tileWord(t); }
+        matchedAll=false;
         return w;
       });
     }
