@@ -1715,7 +1715,13 @@ function nextDict(){
       </div>
       <div class="dict-main">
         <div class="g-lbl">Dictation ${dictIdx+1} / ${dictQueue.length} · ${hard?'Hard · letters':'Easy · words'}</div>
-        <div class="tpl" id="built">${hard?renderDictTpl(item.text,[]):renderEasyTpl(item.text,[])}</div>
+        <div style="position:relative">
+          <div class="tpl" id="built">${hard?renderDictTpl(item.text,[]):renderEasyTpl(item.text,[])}</div>
+          <input id="dictType" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"
+            enterkeyhint="done" aria-label="Type your answer"
+            style="position:absolute;inset:0;width:100%;height:100%;opacity:.01;border:0;background:transparent;color:transparent;font-size:16px;text-align:center">
+        </div>
+        <div class="g-lbl" id="dictTypeHint" style="text-align:center">Type on your keyboard, or tap the tiles</div>
         ${tilesHtml}
         <div class="repeat spd">
           <button id="spd100" type="button">100%</button>
@@ -1768,6 +1774,60 @@ function nextDict(){
     });
   }
   hearN(1);
+  wireDictTyping(item, hard, wordTokens);
+}
+
+function wireDictTyping(item, hard, wordTokens){
+  const box=$('dictType');
+  if(!box) return;
+  const need=hard?dictLettersOf(item.text):null;
+  const tiles=()=>[...document.querySelectorAll('.tiles .tile')];
+  const paint=()=>{
+    if(hard){
+      $('built').innerHTML=renderDictTpl(item.text, dictBuilt);
+    } else {
+      $('built').innerHTML=renderEasyTpl(item.text, dictBuilt);
+      tiles().forEach(b=>b.classList.toggle('used', dictBuilt.includes(tileWord(b))));
+    }
+  };
+  const finish=()=>{
+    if(hard){
+      if(dictBuilt.length>=need.length){
+        const ok=dictBuilt.join('').toLowerCase()===need.join('').toLowerCase();
+        box.blur(); markDict(ok);
+        return true;
+      }
+    } else if(dictBuilt.length>=wordTokens.length){
+      const ok=dictBuilt.map(w=>w.toLowerCase()).join(' ')===wordTokens.map(w=>w.toLowerCase()).join(' ');
+      box.blur(); markDict(ok);
+      return true;
+    }
+    return false;
+  };
+  const apply=()=>{
+    const raw=String(box.value||'');
+    if(hard){
+      dictBuilt=raw.toLowerCase().replace(/[^a-z]/g,'').split('').slice(0, need.length);
+    } else {
+      const typed=raw.trim().toLowerCase().split(/\s+/).filter(Boolean).slice(0, wordTokens.length);
+      const taken=new Set();
+      dictBuilt=typed.map(w=>{
+        const t=tiles().find(b=>!taken.has(b) && tileWord(b).toLowerCase()===w);
+        if(t){ taken.add(t); return tileWord(t); }
+        return w;
+      });
+    }
+    paint();
+  };
+  box.oninput=()=>{ apply(); finish(); };
+  box.onkeydown=e=>{
+    if(e.key==='Enter'){ e.preventDefault(); finish(); }
+    else if(e.key==='Backspace' && !box.value){ e.preventDefault(); dictBuilt.pop(); paint(); }
+  };
+  const arm=()=>{ try{ box.focus({preventScroll:true}); }catch(err){ box.focus(); } };
+  const built=$('built');
+  if(built) built.onclick=arm;
+  setTimeout(arm, 80);
 }
 
 function gradeUrl(){
